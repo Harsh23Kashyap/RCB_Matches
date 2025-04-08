@@ -1,0 +1,29 @@
+name: Ticket Scraper Automation
+
+on:
+  schedule:
+    # This will run the script every day at 8:00 AM UTC
+    - cron: '0 8 * * *'  # Adjust the cron schedule as per your needs
+  workflow_dispatch: # Allows manual triggering of the workflow
+
+jobs:
+  scraper_job:
+    runs-on: ubuntu-latest  # Specify the environment (you can choose others like macos-latest or windows-latest)
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v2  # This action checks out your code from the repository
+
+    - name: Set up Python
+      uses: actions/setup-python@v2
+      with:
+        python-version: '3.x'  # Specify the version of Python to use (e.g., 3.8)
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt  # Install your script's dependencies if you have a requirements.txt
+
+    - name: Run the script
+      run: |
+        python ticket_scraper.py  # Run your Python script
