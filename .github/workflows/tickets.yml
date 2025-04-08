@@ -2,10 +2,11 @@ name: Ticket Scraper Automation Tool
 
 on:
   schedule:
-    - cron: '0 8 * * *'  # Runs every day at 8:00 AM UTC
+    - cron: '0 */6 * * *'  # Runs every 6 hours
+  workflow_dispatch:  # Allows manual triggering
 
 jobs:
-  build:
+  scrape-tickets:
     runs-on: ubuntu-latest
 
     steps:
@@ -15,16 +16,38 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v2
       with:
-        python-version: '3.8'  # Or the version you're using
+        python-version: '3.x'
+
+    - name: Install Chrome
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y google-chrome-stable
 
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install requests selenium beautifulsoup4 webdriver-manager
+        pip install -r requirements.txt
 
-    - name: Run the scraper script
-      run: python ticket_scraper.py
-
-    - name: Notify via Telegram
+    - name: Run ticket notifier script
+      env:
+        TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       run: |
-        python send_telegram_message.py
+        # Add execute permission to the script
+        chmod +x ticket_notifier.py
+        python ticket_notifier.py
+
+    - name: Save match history
+      if: success()
+      uses: actions/upload-artifact@v2
+      with:
+        name: match-history
+        path: matchHistory.txt
+
+    - name: Handle errors
+      if: failure()
+      env:
+        TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      run: |
+        curl -s -X POST https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage -d chat_id=${TELEGRAM_CHAT_ID} -d text="⚠️ Ticket scraper workflow failed. Please check the GitHub Actions logs."
