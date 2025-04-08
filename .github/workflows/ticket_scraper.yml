@@ -1,4 +1,4 @@
-name: Ticket Scraper Automation
+name: Ticket Scraper Automation Tool
 
 on:
   schedule:
